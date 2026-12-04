@@ -35,6 +35,8 @@ const FIELDS = [
 	"Veld 7",
 	"Miniveld 1",
 	"Miniveld 2",
+	"Dome Veld A",
+	"Dome Veld B",
 ];
 
 const EMPTY_FORM = {

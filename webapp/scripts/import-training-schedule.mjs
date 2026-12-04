@@ -1,5 +1,19 @@
 import { Pool } from "pg";
 import { initialTrainingSchedule } from "../src/data/training-schedule-2026-2027.js";
+import { domeTrainingSchedule } from "../src/data/dome-training-schedule-2026-2027.js";
+
+// Importeer één schema per keer, zodat beheerwijzigingen in het andere schema
+// niet worden overschreven: `bun run training-schedule:import dome`.
+const SCHEDULES = {
+	outdoor: initialTrainingSchedule,
+	dome: domeTrainingSchedule,
+};
+const scheduleName = process.argv[2] ?? "outdoor";
+const schedule = SCHEDULES[scheduleName];
+
+if (!schedule) {
+	throw new Error(`Onbekend schema "${scheduleName}". Kies uit: ${Object.keys(SCHEDULES).join(", ")}.`);
+}
 
 if (!process.env.DATABASE_URL) {
 	throw new Error("DATABASE_URL ontbreekt. Voer eerst `vercel env pull .env.local` uit.");
@@ -11,7 +25,7 @@ const client = await pool.connect();
 try {
 	await client.query("BEGIN");
 
-	for (const session of initialTrainingSchedule) {
+	for (const session of schedule) {
 		await client.query(
 			`INSERT INTO training_sessions (
 				source_key, season_label, day_of_week, field_name, field_area, title,
@@ -47,7 +61,7 @@ try {
 	}
 
 	await client.query("COMMIT");
-	console.log(`${initialTrainingSchedule.length} trainingen geïmporteerd.`);
+	console.log(`${schedule.length} trainingen geïmporteerd (${scheduleName}).`);
 } catch (error) {
 	await client.query("ROLLBACK");
 	throw error;
