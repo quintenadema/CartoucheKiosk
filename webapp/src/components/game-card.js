@@ -95,8 +95,10 @@ export function matchesField(fieldConfig, rawFieldName) {
 
 export function pickFieldMatches(matches, fieldConfig) {
 	const now = new Date();
+	// Only today's agenda: games on later days stay hidden until their own day.
 	const sortedMatches = matches
 		.filter((match) => matchesField(fieldConfig, match.field))
+		.filter((match) => isSameDay(new Date(match.datetime), now) || getMatchState(match, now) === "live")
 		.sort((left, right) => new Date(left.datetime) - new Date(right.datetime));
 
 	const currentMatches = [];
@@ -169,7 +171,7 @@ export function KioskStage({
 	);
 }
 
-export function GameCard({ label, match, compact = false, secondary = false, theme = "dark" }) {
+export function GameCard({ label, match, compact = false, secondary = false, theme = "dark", dayDone = false }) {
 	const verticalPadding = compact || secondary ? "py-1.5" : "py-2";
 	const containerClassName = `rounded-lg bg-white px-3 ${verticalPadding} text-[#132317] shadow-md`;
 
@@ -179,8 +181,8 @@ export function GameCard({ label, match, compact = false, secondary = false, the
 				<div className={`flex h-9 w-9 items-center justify-center rounded-full ${theme === "light" ? "bg-[#e4ece6] text-[#315c40]" : "bg-white/10 text-white/75"}`}>
 					<CircleOff className="h-5 w-5" />
 				</div>
-				<p className={`${compact ? "text-[15px]" : "text-[18px]"} mt-3 font-semibold leading-none`}>Geen planning</p>
-				<p className={`${compact ? "text-[10px]" : "text-[12px]"} mt-2 ${theme === "light" ? "text-[#5d7063]" : "text-white/60"}`}>Dit veld is vrij voor vandaag!</p>
+				<p className={`${compact ? "text-[15px]" : "text-[18px]"} mt-3 font-semibold leading-none`}>{dayDone ? "Klaar voor vandaag" : "Geen planning"}</p>
+				<p className={`${compact ? "text-[10px]" : "text-[12px]"} mt-2 ${theme === "light" ? "text-[#5d7063]" : "text-white/60"}`}>{dayDone ? "Vandaag staat er niets meer op de agenda." : "Dit veld is vrij voor vandaag!"}</p>
 			</div>
 		);
 	}
@@ -312,7 +314,7 @@ function PitchLines({ rotation }) {
 }
 
 export function FieldCard({ fieldConfig, matches, showHeader = true, maxCards = 8, theme = "dark" }) {
-	const { currentMatches, upcomingMatches } = pickFieldMatches(matches, fieldConfig);
+	const { currentMatches, upcomingMatches, allMatches } = pickFieldMatches(matches, fieldConfig);
 	const compact = fieldConfig.rotation === "horizontal";
 	const listRef = useRef(null);
 	const [visibleCardCount, setVisibleCardCount] = useState(2);
@@ -409,7 +411,7 @@ export function FieldCard({ fieldConfig, matches, showHeader = true, maxCards = 
 								theme={theme}
 							/>
 						</div>
-					)) : <GameCard label="Volgende" match={null} compact={compact} theme={theme} />}
+					)) : <GameCard label="Volgende" match={null} compact={compact} theme={theme} dayDone={allMatches.length > 0} />}
 				</div>
 			</div>
 		</section>
