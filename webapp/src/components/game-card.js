@@ -171,7 +171,11 @@ export function KioskStage({
 	);
 }
 
-export function GameCard({ label, match, compact = false, secondary = false, theme = "dark", dayDone = false }) {
+// Bigger cards for screens with room to spare (/indoor): trainings are one
+// line, games fit about four per column on the 1600x900 stage.
+const LARGE_TRAINING = { row: "px-5 py-4 gap-4 rounded-xl", logo: "h-10 w-10", name: "text-[32px] leading-10", meta: "text-[21px]", badge: "text-[16px] px-4 py-1 gap-2", dot: "h-2.5 w-2.5" };
+
+export function GameCard({ label, match, compact = false, secondary = false, theme = "dark", dayDone = false, large = false }) {
 	const verticalPadding = compact || secondary ? "py-1.5" : "py-2";
 	const containerClassName = `rounded-lg bg-white px-3 ${verticalPadding} text-[#132317] shadow-md`;
 
@@ -207,6 +211,21 @@ export function GameCard({ label, match, compact = false, secondary = false, the
 			? endTimeText ? `tot ${endTimeText}` : timeText
 			: endTimeText ? `${timeText} tot ${endTimeText}` : timeText;
 
+		const size = LARGE_TRAINING;
+		if (large) {
+			return (
+				<div className={`${size.row} flex min-w-0 items-center bg-white text-[#132317] shadow-md`}>
+					<img src="/cartouche.png" alt="Cartouche" className={`${size.logo} shrink-0 object-contain`} />
+					<span className={`${size.name} min-w-0 flex-1 truncate font-semibold`}>{match.home_team.name}</span>
+					<span className={`${size.meta} max-w-[48%] shrink-0 truncate font-bold tabular-nums text-[#5d7063]`}>{trainingTimeText} · {fieldAreaText}</span>
+					<span className={`${size.badge} inline-flex shrink-0 items-center rounded-full font-bold uppercase tracking-wider ${isLiveMatch ? "bg-[#0c7444] text-white" : "bg-[#e4ece6] text-[#315c40]"}`}>
+						{isLiveMatch ? <span className={`${size.dot} animate-pulse rounded-full bg-white`} /> : null}
+						{isLiveMatch ? "Bezig" : label}
+					</span>
+				</div>
+			);
+		}
+
 		return (
 			<div className="rounded-lg bg-white px-3 py-1.5 text-[#132317] shadow-md">
 				<div className="flex min-w-0 items-center gap-2.5">
@@ -220,6 +239,10 @@ export function GameCard({ label, match, compact = false, secondary = false, the
 				</div>
 			</div>
 		);
+	}
+
+	if (large) {
+		return <LargeGameCard label={label} match={match} timeText={timeText} isLiveMatch={isLiveMatch} />;
 	}
 
 	return (
@@ -287,6 +310,45 @@ export function GameCard({ label, match, compact = false, secondary = false, the
 	);
 }
 
+function LargeTeamRow({ team, score, showScore }) {
+	if (!team) return null;
+
+	return (
+		<div className="flex items-center gap-3">
+			{team.logo ? <img src={team.logo} alt={team.club_name} className="h-8 w-8 shrink-0 object-contain" /> : null}
+			<span className="min-w-0 flex-1 truncate text-[27px] font-semibold leading-8">{team.name}</span>
+			{showScore ? <span className="min-w-[48px] shrink-0 text-right text-[30px] font-bold tabular-nums leading-8">{score ?? "-"}</span> : null}
+		</div>
+	);
+}
+
+function LargeGameCard({ label, match, timeText, isLiveMatch }) {
+	return (
+		<div className="rounded-xl bg-white px-5 py-3 text-[#132317] shadow-md">
+			<div className="mb-1.5 flex items-center justify-between gap-4">
+				<div className="flex items-center gap-3">
+					{isLiveMatch ? (
+						<span className="inline-flex items-center gap-2 rounded-full bg-red-600 px-3.5 py-1 text-[14px] font-bold uppercase tracking-wider text-white">
+							<span className="h-2 w-2 animate-pulse rounded-full bg-white" />
+							Live
+						</span>
+					) : (
+						<>
+							<span className="text-[21px] font-bold tabular-nums">{timeText}</span>
+							<span className="rounded-full bg-[#e4ece6] px-3 py-0.5 text-[13px] font-bold uppercase tracking-wider text-[#315c40]">{label}</span>
+						</>
+					)}
+				</div>
+				<div className="min-w-0 truncate text-right text-[16px] font-medium text-[#6e7f74]">{match.competition}</div>
+			</div>
+			<div className="space-y-1.5">
+				<LargeTeamRow team={match.home_team} score={match.home_score} showScore={isLiveMatch} />
+				<LargeTeamRow team={match.away_team} score={match.away_score} showScore={isLiveMatch} />
+			</div>
+		</div>
+	);
+}
+
 function PitchLines({ rotation }) {
 	if (rotation === "horizontal") {
 		return (
@@ -313,7 +375,7 @@ function PitchLines({ rotation }) {
 	);
 }
 
-export function FieldCard({ fieldConfig, matches, showHeader = true, maxCards = 8, theme = "dark" }) {
+export function FieldCard({ fieldConfig, matches, showHeader = true, maxCards = 8, theme = "dark", large = false }) {
 	const { currentMatches, upcomingMatches, allMatches } = pickFieldMatches(matches, fieldConfig);
 	const compact = fieldConfig.rotation === "horizontal";
 	const listRef = useRef(null);
@@ -400,7 +462,7 @@ export function FieldCard({ fieldConfig, matches, showHeader = true, maxCards = 
 					</div>
 				</div> */}
 
-				<div ref={listRef} className={`${showHeader ? "mt-2" : ""} flex min-h-0 flex-1 flex-col gap-2 overflow-hidden`}>
+				<div ref={listRef} className={`${showHeader ? "mt-2" : ""} flex min-h-0 flex-1 flex-col ${large ? "gap-3" : "gap-2"} overflow-hidden`}>
 					{cards.length > 0 ? cards.map((card, index) => (
 						<div key={card.match.id} aria-hidden={index >= visibleCardCount} className={`shrink-0 ${index < visibleCardCount ? "" : "invisible"}`}>
 							<GameCard
@@ -409,6 +471,7 @@ export function FieldCard({ fieldConfig, matches, showHeader = true, maxCards = 
 								compact={compact}
 								secondary={index > 0}
 								theme={theme}
+								large={large}
 							/>
 						</div>
 					)) : <GameCard label="Volgende" match={null} compact={compact} theme={theme} dayDone={allMatches.length > 0} />}
